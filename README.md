@@ -6,9 +6,11 @@ trading manually. The app is in active development.
 
 ## Current status
 
-**Connected to Solana:** wallet connection (any Wallet Standard wallet: Phantom, Solflare,
-Backpack, …, plus a built-in test wallet), the connected wallet's SOL balance, and network
-status (cluster, slot, RPC latency), all read through the backend's RPC proxy. Pulse filters
+**Connected to Solana:** network status (cluster, slot, RPC latency), read through the backend's
+RPC proxy. Wallet connection is limited to the built-in test wallet for now: Phantom, Solflare,
+Backpack and other Wallet Standard wallets are listed but disabled (`REAL_WALLETS_ENABLED` in
+`frontend/src/lib/solana/config.ts`). With no
+`SOLANA_RPC_URL` set, the proxy answers from a stub instead (see below). Pulse filters
 and their presets are fully working and are what sniper agents use as auto-buy rules.
 
 **Not yet connected to live data:** agents, decisions, marketplace and backtests come from
@@ -53,10 +55,12 @@ on the server.
 cp backend/.env.example backend/.env   # then set SOLANA_RPC_URL
 ```
 
-The default is the public mainnet endpoint, which is fine for light local use but rate limited.
-For anything more, use a provider URL (Helius, QuickNode, Triton, Alchemy, …). Point it at
-`https://api.devnet.solana.com` to work on devnet; the UI detects the cluster from the RPC's
-genesis hash. The backend must be running for balances and network status to load.
+`SOLANA_RPC_URL` is empty by default. While it is empty, the backend does not contact any
+RPC: `backend/src/rpcStub.ts` answers the same read-only methods with a slot that ticks from
+the clock, zero balances and no accounts, and the UI labels the network "stub rpc". Set the
+variable to a mainnet, devnet or provider URL to use real chain data; the UI detects the
+cluster from the RPC's genesis hash. The backend must be running for balances and network
+status to load.
 
 ## Run
 

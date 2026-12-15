@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { stubResponse } from "./rpcStub.js";
 
 /**
  * Solana JSON-RPC proxy for the browser.
@@ -9,9 +10,11 @@ import type { Request, Response } from "express";
  *
  * Only read-only methods are forwarded, so the proxy cannot be used as an open relay
  * (e.g. for sendTransaction spam) against your RPC quota.
+ *
+ * When SOLANA_RPC_URL is not set, nothing is forwarded: the stub in rpcStub.ts answers.
  */
 // Read lazily so a .env file loaded at startup (see index.ts) is respected.
-const upstream = () => process.env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
+const upstream = () => process.env.SOLANA_RPC_URL?.trim() || null;
 
 const ALLOWED_METHODS = new Set([
   "getBalance",
@@ -46,8 +49,13 @@ export async function rpcProxy(req: Request, res: Response) {
     return res.status(403).json(rpcError(blocked?.id, -32601, `Method not allowed through proxy: ${String(blocked?.method)}`));
   }
 
+  const url = upstream();
+  if (!url) {
+    return res.json(stubResponse(body, calls as { id?: unknown; method: string }[]));
+  }
+
   try {
-    const response = await fetch(upstream(), {
+    const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "User-Agent": "agentic-terminal-backend" },
       body: JSON.stringify(body),
@@ -63,8 +71,10 @@ export async function rpcProxy(req: Request, res: Response) {
 
 /** Host of the upstream RPC, without path or query (which may contain an API key). */
 export function upstreamHost() {
+  const url = upstream();
+  if (!url) return "stub (SOLANA_RPC_URL not set)";
   try {
-    return new URL(upstream()).host;
+    return new URL(url).host;
   } catch {
     return "invalid SOLANA_RPC_URL";
   }

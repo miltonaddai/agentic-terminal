@@ -68,17 +68,18 @@ const FEATURES = [
 ]
 
 const STEPS = [
-  { n: "01", title: "Connect", body: "Use Phantom, Solflare, Backpack or any Solana wallet, or start in test mode with simulated SOL." },
+  { n: "01", title: "Connect", body: "Start in test mode with simulated SOL. Phantom, Solflare and Backpack support is coming soon." },
   { n: "02", title: "Set the rules", body: "Choose which launches an agent may buy with Pulse filters, then cap its spend, position size and losses." },
   { n: "03", title: "Deploy & watch", body: "Launch the agent and follow every decision, position and PnL change live from the dashboard." },
 ]
 
 const LIVE = [
-  "Wallet connection: Phantom, Solflare, Backpack and any Wallet Standard wallet",
-  "Network status, slot and your SOL balance, read through a read-only RPC proxy",
+  "Test mode wallet with a simulated SOL balance",
+  "Network status and slot, read through a read-only RPC proxy (stubbed until an RPC URL is set)",
   "Pulse filters, presets, import / export and share links",
 ]
 const SIMULATED = [
+  "Real wallet connection (Phantom, Solflare, Backpack) is turned off for now",
   "Launch data: token names, addresses and avatars are invented",
   "Agent trading, quick buys and deploys: no transaction is ever built, signed or sent",
   "Marketplace and backtest results",
@@ -111,7 +112,7 @@ function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: st
   )
 }
 
-/** Live network line: real slot and latency from the RPC, nothing invented. */
+/** Network line: slot and latency from the RPC (labelled as simulated when the backend stub answers). */
 function ChainLine() {
   const { state, slot, latencyMs, cluster } = useChainStatus()
   return (
@@ -119,7 +120,7 @@ function ChainLine() {
       <span className={cn("size-1.5", state === "online" ? "animate-pulse bg-positive" : state === "offline" ? "bg-negative" : "bg-muted-foreground")} />
       {state === "online" ? (
         <>
-          <span>{cluster ? clusterLabel[cluster] : "solana"} live</span>
+          <span>{cluster === "stub" ? "stub rpc · simulated" : `${cluster ? clusterLabel[cluster] : "solana"} live`}</span>
           <span className="tabular-nums text-foreground">slot {slot?.toLocaleString()}</span>
           <span className="tabular-nums">rpc {latencyMs}ms</span>
         </>

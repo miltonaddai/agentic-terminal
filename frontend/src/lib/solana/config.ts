@@ -9,13 +9,24 @@ const envRpc = import.meta.env.VITE_SOLANA_RPC_URL as string | undefined
 
 export const RPC_ENDPOINT = envRpc?.trim() || `${window.location.origin}/api/rpc`
 
-export type Cluster = "mainnet-beta" | "devnet" | "testnet" | "unknown"
+/**
+ * Real wallet extensions (Phantom, Solflare, …) are shown but disabled for now: only the
+ * built-in test wallet can connect. Flip to true to turn real wallet connection back on.
+ */
+export const REAL_WALLETS_ENABLED = false
+
+/** localStorage key where the wallet adapter remembers the last selected wallet. */
+export const WALLET_STORAGE_KEY = "agentic-terminal:wallet"
+
+export type Cluster = "mainnet-beta" | "devnet" | "testnet" | "stub" | "unknown"
 
 /** The network is identified from the RPC itself, so the label can never disagree with the data. */
 const GENESIS_HASHES: Record<string, Cluster> = {
   "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d": "mainnet-beta",
   EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG: "devnet",
   "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY": "testnet",
+  // Reported by the backend's stub RPC (backend/src/rpcStub.ts) when no SOLANA_RPC_URL is set.
+  "agentic-terminal-stub-rpc": "stub",
 }
 
 export const clusterFromGenesis = (hash: string): Cluster => GENESIS_HASHES[hash] ?? "unknown"
@@ -24,6 +35,7 @@ export const clusterLabel: Record<Cluster, string> = {
   "mainnet-beta": "mainnet",
   devnet: "devnet",
   testnet: "testnet",
+  stub: "stub rpc",
   unknown: "custom",
 }
 

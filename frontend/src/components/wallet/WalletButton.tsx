@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { WALLET_INSTALL_LINKS, clusterLabel, explorerAddressUrl, formatSol, shortAddress } from "@/lib/solana/config"
+import { REAL_WALLETS_ENABLED, WALLET_INSTALL_LINKS, clusterLabel, explorerAddressUrl, formatSol, shortAddress } from "@/lib/solana/config"
 import { useChainStatus, useIsTestWallet, useWalletBalance, useWalletError } from "@/lib/solana/provider"
 import { TEST_WALLET_NAME, TEST_WALLET_START_SOL, resetTestBalance } from "@/lib/solana/test-wallet"
 import { cn } from "@/lib/utils"
@@ -67,6 +67,7 @@ export function WalletDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   }, [connecting])
 
   const choose = (name: WalletName) => {
+    if (!REAL_WALLETS_ENABLED && name !== TEST_WALLET_NAME) return
     clear()
     if (connected && wallet?.adapter.name === name) return onOpenChange(false)
     setPending(name)
@@ -81,10 +82,21 @@ export function WalletDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       <DialogContent>
         <DialogHeader>
           <DialogTitle>// connect wallet</DialogTitle>
-          <DialogDescription>Connect a Solana wallet. The terminal only reads your address and balance; it never asks you to sign.</DialogDescription>
+          <DialogDescription>
+            {REAL_WALLETS_ENABLED
+              ? "Connect a Solana wallet. The terminal only reads your address and balance; it never asks you to sign."
+              : "Only test mode is available for now. Real wallet connection is coming soon."}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="p-2">
+          <div
+            aria-disabled={!REAL_WALLETS_ENABLED}
+            className={cn(!REAL_WALLETS_ENABLED && "pointer-events-none select-none opacity-40 grayscale")}
+          >
+          {!REAL_WALLETS_ENABLED && (
+            <div className="mb-1.5 text-label uppercase tracking-[0.18em] text-muted-foreground">wallets · coming soon</div>
+          )}
           {detected.length > 0 ? (
             <ul className="flex flex-col gap-1">
               {detected.map((w) => {
@@ -93,13 +105,14 @@ export function WalletDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                   <li key={w.adapter.name}>
                     <button
                       onClick={() => choose(w.adapter.name)}
-                      disabled={connecting}
+                      disabled={connecting || !REAL_WALLETS_ENABLED}
+                      tabIndex={REAL_WALLETS_ENABLED ? undefined : -1}
                       className="flex w-full cursor-pointer items-center gap-3 border border-border px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-accent disabled:cursor-wait disabled:opacity-60"
                     >
                       <img src={w.adapter.icon} alt="" className="size-6" />
                       <span className="text-xs uppercase tracking-wider">{w.adapter.name}</span>
                       <span className="ml-auto text-label uppercase tracking-wider text-muted-foreground">
-                        {busy ? <Loader2 className="size-3.5 animate-spin text-primary" /> : "detected"}
+                        {busy ? <Loader2 className="size-3.5 animate-spin text-primary" /> : REAL_WALLETS_ENABLED ? "detected" : "disabled"}
                       </span>
                     </button>
                   </li>
@@ -108,7 +121,9 @@ export function WalletDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </ul>
           ) : (
             <div className="space-y-2 p-2 text-meta">
-              <p className="text-muted-foreground">No Solana wallet was found in this browser. Install one, then reload this page:</p>
+              <p className="text-muted-foreground">
+                {REAL_WALLETS_ENABLED ? "No Solana wallet was found in this browser. Install one, then reload this page:" : "Supported wallets:"}
+              </p>
               <ul className="flex flex-col gap-1">
                 {WALLET_INSTALL_LINKS.map((l) => (
                   <li key={l.name}>
@@ -116,6 +131,7 @@ export function WalletDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                       href={l.url}
                       target="_blank"
                       rel="noreferrer"
+                      tabIndex={REAL_WALLETS_ENABLED ? undefined : -1}
                       className="flex items-center justify-between border border-border px-3 py-2 text-xs uppercase tracking-wider transition-colors hover:border-primary hover:bg-accent"
                     >
                       {l.name} <ExternalLink className="size-3.5 text-muted-foreground" />
@@ -125,6 +141,7 @@ export function WalletDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               </ul>
             </div>
           )}
+          </div>
 
           <div className="mt-3 border-t border-border pt-3">
             <div className="mb-1.5 flex items-center gap-2 text-label uppercase tracking-[0.18em] text-muted-foreground">

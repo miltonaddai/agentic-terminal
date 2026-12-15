@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ConnectionProvider, WalletProvider, useConnection, useWallet } from "@solana/wallet-adapter-react"
 import type { WalletError } from "@solana/wallet-adapter-base"
 import { LAMPORTS_PER_SOL, type ConnectionConfig } from "@solana/web3.js"
-import { RPC_ENDPOINT, clusterFromGenesis, type Cluster } from "./config"
+import { REAL_WALLETS_ENABLED, RPC_ENDPOINT, WALLET_STORAGE_KEY, clusterFromGenesis, type Cluster } from "./config"
 import { TEST_WALLET_NAME, testWalletAdapter, useTestAccount } from "./test-wallet"
 
 const connectionConfig: ConnectionConfig = { commitment: "confirmed", disableRetryOnRateLimit: true }
@@ -142,6 +142,17 @@ function describeWalletError(err: WalletError) {
 
 const WALLETS = [testWalletAdapter]
 
+// While real wallets are disabled, forget a real wallet remembered from an earlier visit so
+// autoConnect cannot reconnect it. The test wallet is still remembered across reloads.
+if (!REAL_WALLETS_ENABLED) {
+  try {
+    const saved = localStorage.getItem(WALLET_STORAGE_KEY)
+    if (saved && JSON.parse(saved) !== TEST_WALLET_NAME) localStorage.removeItem(WALLET_STORAGE_KEY)
+  } catch {
+    localStorage.removeItem(WALLET_STORAGE_KEY)
+  }
+}
+
 export function SolanaProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const onError = useCallback((err: WalletError) => {
@@ -155,7 +166,7 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
   // here is the built-in test wallet (test mode).
   return (
     <ConnectionProvider endpoint={RPC_ENDPOINT} config={connectionConfig}>
-      <WalletProvider wallets={WALLETS} autoConnect onError={onError} localStorageKey="agentic-terminal:wallet">
+      <WalletProvider wallets={WALLETS} autoConnect onError={onError} localStorageKey={WALLET_STORAGE_KEY}>
         <WalletErrorContext.Provider value={errorValue}>
           <ChainStatusProvider>
             <BalanceProvider>{children}</BalanceProvider>
