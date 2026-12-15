@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "MIT",
   "private": true,
-  "description": "Agentic Terminal - Axiom-style trading terminal for AI trading agents",
+  "description": "Agentic Terminal - trading terminal for AI trading agents",
   "workspaces": ["frontend", "backend"],
   "scripts": {
     "dev": "npm run dev --workspaces --if-present",

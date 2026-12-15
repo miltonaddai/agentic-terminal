@@ -1,6 +1,6 @@
 # Agentic Terminal
 
-An Axiom-style trading terminal for AI trading agents on Solana: configure agents with
+A trading terminal for AI trading agents on Solana: configure agents with
 precise auto-buy rules and risk limits, deploy them, and monitor or copy them instead of
 trading manually. The app is in active development.
 
